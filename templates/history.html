@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History - AI Lung Cancer Detection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); min-height: 100vh; padding: 20px; }
+        .navbar { background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(20px); border-radius: 20px; padding: 20px 30px; margin-bottom: 30px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1); display: flex; justify-content: space-between; align-items: center; }
+        .navbar-brand { display: flex; align-items: center; gap: 15px; font-size: 1.5em; font-weight: 800; color: #1e293b; }
+        .navbar-brand i { color: #6366f1; }
+        .navbar-menu { display: flex; gap: 20px; align-items: center; }
+        .nav-link { color: #64748b; text-decoration: none; font-weight: 500; padding: 8px 16px; border-radius: 10px; transition: all 0.3s ease; }
+        .nav-link:hover { background: #f1f5f9; color: #6366f1; }
+        .nav-link.active { background: #6366f1; color: white; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .page-header { background: rgba(255, 255, 255, 0.98); border-radius: 20px; padding: 40px; margin-bottom: 30px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1); }
+        .page-header h1 { font-size: 2.5em; font-weight: 800; color: #1e293b; margin-bottom: 10px; }
+        .history-grid { display: grid; gap: 20px; }
+        .history-card { 
+            background: rgba(255, 255, 255, 0.98); 
+            border-radius: 20px; 
+            padding: 30px; 
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0;
+            transform: translateX(-50px) scale(0.95);
+        }
+        .history-card.animated {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+        }
+        .history-card:hover { 
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        }
+        .history-info { flex: 1; }
+        .history-date { color: #64748b; font-size: 0.9em; margin-bottom: 10px; }
+        .history-prediction { font-size: 1.8em; font-weight: 800; margin-bottom: 5px; }
+        .history-confidence { font-size: 1.1em; color: #64748b; }
+        .pred-malignant { color: #ef4444; }
+        .pred-benign { color: #f59e0b; }
+        .pred-normal { color: #10b981; }
+        .history-badge { padding: 8px 20px; border-radius: 10px; font-weight: 600; font-size: 0.9em; }
+        .badge-malignant { background: #fee2e2; color: #991b1b; }
+        .badge-benign { background: #fed7aa; color: #9a3412; }
+        .badge-normal { background: #d1fae5; color: #065f46; }
+        .empty-state { 
+            text-align: center; 
+            padding: 80px 20px; 
+            color: #94a3b8;
+            opacity: 0;
+            transform: scale(0.8);
+        }
+        .empty-state i { 
+            font-size: 5em; 
+            margin-bottom: 20px; 
+            opacity: 0.3;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.2) 0%, transparent 50%);
+            animation: backgroundMove 20s ease infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        @keyframes backgroundMove {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(30px, -30px) scale(1.1); }
+        }
+        
+        .navbar, .container {
+            position: relative;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand"><i class="fas fa-lungs"></i><span>AI Lung Cancer Detection</span></div>
+        <div class="navbar-menu">
+            <a href="/dashboard" class="nav-link"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="/history" class="nav-link active"><i class="fas fa-history"></i> History</a>
+            <a href="/profile" class="nav-link"><i class="fas fa-user"></i> Profile</a>
+            <a href="/logout" class="nav-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </nav>
+    <div class="container">
+        <div class="page-header">
+            <h1>📊 Analysis History</h1>
+            <p style="color: #64748b; font-size: 1.1em;">View all your past CT scan analyses</p>
+        </div>
+        <div class="history-grid">
+            {% if analyses %}
+                {% for analysis in analyses %}
+                <div class="history-card">
+                    <div class="history-info">
+                        <div class="history-date"><i class="fas fa-calendar"></i> {{ analysis.created_at.strftime('%B %d, %Y at %I:%M %p') }}</div>
+                        <div class="history-prediction {% if 'Malignant' in analysis.prediction %}pred-malignant{% elif 'Bengin' in analysis.prediction %}pred-benign{% else %}pred-normal{% endif %}">{{ analysis.prediction }}</div>
+                        <div class="history-confidence">Confidence: {{ "%.2f"|format(analysis.confidence) }}%</div>
+                    </div>
+                    <div class="history-badge {% if 'Malignant' in analysis.prediction %}badge-malignant{% elif 'Bengin' in analysis.prediction %}badge-benign{% else %}badge-normal{% endif %}">
+                        {% if 'Malignant' in analysis.prediction %}High Risk{% elif 'Bengin' in analysis.prediction %}Moderate{% else %}Normal{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p style="font-size: 1.2em;">No analyses yet</p>
+                    <p>Upload your first CT scan to get started!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Animate navbar
+            anime({
+                targets: '.navbar',
+                opacity: [0, 1],
+                translateY: [-30, 0],
+                duration: 800,
+                easing: 'easeOutExpo'
+            });
+            
+            // Animate page header
+            anime({
+                targets: '.page-header',
+                opacity: [0, 1],
+                translateY: [30, 0],
+                duration: 1000,
+                easing: 'easeOutExpo',
+                delay: 200
+            });
+            
+            // Animate history cards with stagger
+            const cards = document.querySelectorAll('.history-card');
+            if (cards.length > 0) {
+                anime({
+                    targets: '.history-card',
+                    opacity: [0, 1],
+                    translateX: [-50, 0],
+                    scale: [0.9, 1],
+                    duration: 800,
+                    delay: anime.stagger(100, {start: 400}),
+                    easing: 'easeOutExpo',
+                    complete: () => {
+                        cards.forEach(card => card.classList.add('animated'));
+                    }
+                });
+            } else {
+                // Animate empty state
+                anime({
+                    targets: '.empty-state',
+                    opacity: [0, 1],
+                    scale: [0.8, 1],
+                    duration: 800,
+                    delay: 400,
+                    easing: 'easeOutElastic(1, .6)'
+                });
+            }
+        });
+    </script>
+</body>
+</html>
